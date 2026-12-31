@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.contents.objects.AtlasSprite;
+import net.minecraft.resources.Identifier;
 import net.ugtiers.tagger.TierTagger;
 
 import java.net.URI;
@@ -67,21 +69,20 @@ public record GameMode(String id, String title) {
         return this.id.equals(HIGHEST.id);
     }
 
-    /** The kit's icon, or 0 if it has none. */
-    private char iconLetter() {
+    /** The Minecraft item that stands for this kit, or null if it has none. */
+    private String item() {
         return switch (this.id) {
-            case "axe" -> '\uEC01';
-            case "mace" -> '\uEC02';
-            case "nethop", "neth_pot" -> '\uEC03';
-            case "pot" -> '\uEC04';
-            case "smp" -> '\uEC05';
-            case "sword" -> '\uEC06';
-            case "uhc" -> '\uEC07';
-            case "vanilla" -> '\uEC08';
-            case "spear" -> '\uEC09';
-            case "minecart" -> '\uEC10';
-            case "dia_smp" -> '\uEC11';
-            default -> 0;
+            case "axe" -> "diamond_axe";
+            case "mace" -> "mace";
+            case "nethop", "neth_pot" -> "netherite_helmet";
+            case "smp" -> "ender_pearl";
+            case "sword" -> "diamond_sword";
+            case "uhc" -> "lava_bucket";
+            case "vanilla" -> "end_crystal";
+            case "spear" -> "diamond_spear";
+            case "minecart" -> "tnt_minecart";
+            case "dia_smp" -> "diamond_chestplate";
+            default -> null;
         };
     }
 
@@ -101,15 +102,25 @@ public record GameMode(String id, String title) {
         };
     }
 
-    public Optional<Character> icon() {
-        char letter = this.iconLetter();
-        return letter == 0 ? Optional.empty() : Optional.of(letter);
+    /**
+     * The kit's icon as text. It is the real item from the game's item atlas, so it looks the same as in the
+     * inventory, also with resource packs that animate items.
+     */
+    public Optional<Component> icon() {
+        // The game colors potions while drawing them, so there is no red potion picture to use.
+        if (this.id.equals("pot")) return Optional.of(Component.literal("\uEC04"));
+
+        String item = this.item();
+        if (item == null) return Optional.empty();
+        return Optional.of(Component.object(new AtlasSprite(
+                Identifier.withDefaultNamespace("items"), Identifier.withDefaultNamespace("item/" + item))));
     }
 
     public Component asStyled(boolean withDefaultDot) {
         Component name = Component.literal(this.title).withStyle(s -> s.withColor(this.color()));
-        if (this.icon().isPresent()) {
-            return Component.literal(this.iconLetter() + " ").append(name);
+        Optional<Component> icon = this.icon();
+        if (icon.isPresent()) {
+            return Component.empty().append(icon.get()).append(Component.literal(" ")).append(name);
         }
         return withDefaultDot ? Component.literal("• ").append(name) : name;
     }

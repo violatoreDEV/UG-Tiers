@@ -11,18 +11,14 @@ import sys
 from pathlib import Path
 
 TIER_LIST_URL = "http://78.154.103.9:17140"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(sys.argv[1]).resolve()
 TEXT_FILES = {".java", ".json", ".kts", ".kt", ".properties"}
 
-# Icons, by the letter the mod draws them with. All kit icons are our own drawings (see draw_icons.py),
-# so animated or unusual resource packs can't break them.
-KITS = {
-    "\uEC01": "axe", "\uEC02": "mace", "\uEC03": "nethpot", "\uEC04": "diapot", "\uEC05": "smp", "\uEC06": "sword",
-    "\uEC07": "uhc", "\uEC08": "cpvp", "\uEC09": "spear", "\uEC10": "cart", "\uEC11": "diasmp",
-}
+# Pictures drawn as letters. The other kits show the real Minecraft items, see GameMode.java.
+KITS = {"\uEC04": "ugtiers:healing_potion.png"}
 LOGOS = {"\uEE01": "minecraft:item/name_tag.png", "\uEE02": "minecraft:item/name_tag.png", "\uEE03": "ugtiers:ug.png"}
 
 
@@ -110,7 +106,9 @@ edit(find("TierTagger.java"),
                     .map(ranking -> ranking.asNamed(mode));
         });
     }
-"""))
+"""),
+     (r"return Component\.literal\(entry\.mode\(\)\.icon\(\)\.get\(\)\.toString\(\)\)\.append\(tierText\);",
+      "return Component.empty().append(entry.mode().icon().get()).append(tierText);"))
 
 # 4. Lookups say which tier list they use, and an unknown player is not an error.
 player_info = find("PlayerInfo.java")
@@ -206,7 +204,7 @@ if assets.name != "ugtiers":
 shutil.rmtree(assets / "textures")
 shutil.copytree(HERE / "assets" / "textures", assets / "textures")
 shutil.copy(HERE / "assets" / "icon.png", assets / "icon.png")
-font = {"providers": [{"type": "bitmap", "file": f"ugtiers:kits/{kit}.png", "ascent": 8, "height": 8, "chars": [letter]} for letter, kit in KITS.items()]
+font = {"providers": [{"type": "bitmap", "file": file, "ascent": 8, "height": 8, "chars": [letter]} for letter, file in KITS.items()]
         + [{"type": "bitmap", "file": file, "ascent": 10, "height": 12, "chars": [letter]} for letter, file in LOGOS.items()]}
 find("default.json").write_text(json.dumps(font, indent=2), encoding="utf-8")
 

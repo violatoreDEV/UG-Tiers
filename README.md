@@ -20,7 +20,7 @@ New results show within about 5 minutes. Press **Clear Tiers Cache** to see them
 
 UG Tiers is a fork of [TierTagger](https://github.com/uku3lig/TierTagger) by uku, originally created by netiyiy.
 It is licensed under [MPL-2.0](LICENSE), like the original.
-The kit icons are our own drawings (see `draw_icons.py`). The original mod's icons are not included.
+The kit icons are Minecraft's own items, shown from the game. Only the healing potion and the logo are our own pictures. The original mod's icons are not included.
 
 ## How it is built
 

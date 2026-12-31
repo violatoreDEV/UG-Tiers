@@ -42,10 +42,11 @@ jobs:
         run: |
           jar=$(ls -S mod/build/libs/*.jar | grep -vE -- '-(sources|dev|javadoc)\.jar$' | head -1)
           mkdir -p out && cp "$jar" "out/UG-Tiers-${{ matrix.minecraft }}.jar"
+          sed -n 's/^VERSION = "\(.*\)"/\1/p' make_ug.py > out/version.txt
       - uses: actions/upload-artifact@v4
         with:
           name: UG-Tiers-${{ matrix.minecraft }}
-          path: out/*.jar
+          path: out/*
 
   release:
     name: Publish the downloads
@@ -64,5 +65,5 @@ jobs:
         run: |
           ls jars/*.jar
           gh release create "build-${{ github.run_number }}" jars/*.jar \
-            --target "${{ github.sha }}" --title "UG Tiers (build ${{ github.run_number }})" \
+            --target "${{ github.sha }}" --title "UG Tiers $(cat jars/version.txt)" \
             --notes "Download the file for your Minecraft version. You also need Fabric, Fabric API and [ukulib](https://modrinth.com/mod/ukulib)."

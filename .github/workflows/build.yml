@@ -1,0 +1,68 @@
+name: Build UG Tiers
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Minecraft ${{ matrix.minecraft }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { minecraft: "1.21.11", java: 21, commit: 410c9171b0c74c7a4ebf02ee9560be5b22b32638 }
+          - { minecraft: "26.1", java: 25, commit: 0781617a29f0b5ea8339419c7163ab4d1c32af8f }
+          - { minecraft: "26.2", java: 25, commit: 1fdfa9651b2d68d095555b506ce028874662a4df }
+          - { minecraft: "26.3", java: 25, commit: 64470acd3b2b9d1c597d673634b56afa7e3ae1fe }
+          - { minecraft: "26.4", java: 25, commit: 2a843cfb8f94ed3da67997673fb189314b359e86 }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get the original TierTagger source
+        run: |
+          git init -q mod
+          git -C mod fetch -q --depth 1 https://github.com/uku3lig/TierTagger ${{ matrix.commit }}
+          git -C mod checkout -q FETCH_HEAD
+      - name: Turn it into UG Tiers
+        run: python3 make_ug.py mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Build
+        working-directory: mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace
+      - name: Pick the mod file
+        run: |
+          jar=$(ls -S mod/build/libs/*.jar | grep -vE -- '-(sources|dev|javadoc)\.jar$' | head -1)
+          mkdir -p out && cp "$jar" "out/UG-Tiers-${{ matrix.minecraft }}.jar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UG-Tiers-${{ matrix.minecraft }}
+          path: out/*.jar
+
+  release:
+    name: Publish the downloads
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: jars
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls jars/*.jar
+          gh release create "build-${{ github.run_number }}" jars/*.jar \
+            --target "${{ github.sha }}" --title "UG Tiers (build ${{ github.run_number }})" \
+            --notes "Download the file for your Minecraft version. You also need Fabric, Fabric API and [ukulib](https://modrinth.com/mod/ukulib)."
